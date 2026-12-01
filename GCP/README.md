@@ -8,6 +8,25 @@ The legacy hostnames (`cloudwithzarapalevani.site` and `www.cloudwithzarapalevan
 
 The active Terraform configuration no longer declares the legacy DNS records, zone lookup, variables or zone output. The Cloudflare provider configuration is intentionally retained for potential existing state references. Before any future Terraform run, inspect the remote workspace state and reconcile the manually deleted `cloudflare_record.apex` and `cloudflare_record.www` entries if still present (after backing up state, use targeted `terraform state rm` only for those confirmed-deleted records). Remove obsolete workspace variables if present. Review the plan and do not apply any unexpected changes. No Terraform state changes or deployment were performed during cleanup.
 
+## GCP architecture: before and after domain retirement
+
+| Component | Before migration | After (November 2026) | Benefit |
+| --- | --- | --- | --- |
+| Public hostname | `cloudwithzarapalevani.site` and www | `gcp.zarapalevani.com` | Consolidated portfolio domain |
+| Domain registration | Separate .site registration | No longer required by the deployment | Avoid future .site renewal fees if not renewed |
+| DNS | Dedicated legacy Cloudflare zone | Existing `zarapalevani.com` zone; legacy zone deleted | Fewer zones to maintain |
+| Cloudflare Worker | Existing Worker with two legacy hostname routes | Same Worker with one production custom domain; both legacy routes removed | Reuse existing edge infrastructure |
+| HTTPS | Cloudflare HTTPS on legacy hostnames | Cloudflare HTTPS on the new custom domain | No legacy hostname dependency |
+| Legacy redirects | Temporary migration redirects from both old hostnames | Retired with the legacy zone | Simpler routing configuration |
+| Static frontend | Google Cloud Storage bucket | Same production bucket | No content migration or bucket replacement |
+| Visitor counter API | Cloud Run `visitor-counter` in `us-central1` | Same service and endpoint; allowed origin updated to the new hostname | Preserve backend functionality |
+| Counter database | Firestore document `site/visitorCounter` | Same document; count of 454 observed after migration | Preserve historical visitor data |
+| Infrastructure as code | Terraform with legacy DNS configuration | Terraform legacy DNS declarations removed; custom domain managed in dashboard | Reduce obsolete configuration |
+
+**Operational outcome:** One legacy Cloudflare zone and two legacy Worker routes were removed. The website, blog and visitor counter were verified after cleanup. Domain renewal savings depend on the registrar's price and renewal settings; no reduction in GCP compute or storage charges is claimed.
+
+**Future deployment caveat:** Remote Terraform state has not been reconciled with the manually deleted DNS records. Review and reconcile state before any future Terraform apply. No live infrastructure changes were made for this documentation update.
+
 The original documentation below is retained as historical project evidence.
 
 ---
