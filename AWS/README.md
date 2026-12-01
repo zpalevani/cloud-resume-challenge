@@ -7,12 +7,27 @@ The current public site is [aws.zarapalevani.com](https://aws.zarapalevani.com).
 - Existing S3 bucket: `cloudwithzarapalevani.online` (do not rename or replace).
 - Active CloudFront distribution: `E2OKN0B8APD4C6`; existing DynamoDB table: `cloud-resume-counter`.
 - Frontend stack: `cloud-resume-aws`; backend stack: `cloud-resume-aws-backend-counter`.
-- Cloudflare DNS manages the new hostname. Keep its ACM validation CNAME intact. Legacy Route 53 DNS is no longer needed for the active hostname; review dependencies before deleting the old zone.
+- Cloudflare DNS manages the new hostname. Keep its ACM validation CNAME intact. The legacy Route 53 hosted zone and its records were deleted; zero hosted zones remain. The .online registration has auto-renewal disabled.
 - Active ACM certificate in us-east-1 ends in `736b8893-5bea-4537-9294-3517d968ed68`. The encrypted vault has not been updated; update its `acm_certificate_arn` before any future frontend deployment. The playbook rejects stale certificate IDs.
 - LegacyDomainName is empty in production. Legacy HTTPS redirects are no longer provided by this distribution.
 - Backend CORS origin: `https://aws.zarapalevani.com`. Preserve the existing counter table and API endpoint.
-- Website, blog and visitor counter were confirmed working after cleanup. No redeployment is planned. Review change sets and built assets before any future deployment.
+- Website operation was confirmed after cleanup; blog and visitor counter were previously tested. No redeployment is planned. Review change sets and built assets before any future deployment.
 
+## AWS architecture: before and after domain retirement
+
+| Component | Before | After (November 30, 2026) | Benefit |
+| --- | --- | --- | --- |
+| Public hostname | `cloudwithzarapalevani.online` and www | `aws.zarapalevani.com` | Consolidated portfolio domain |
+| Domain registration | Separate .online registration | Auto-renewal disabled; registration allowed to expire | Avoid future .online renewal fees |
+| DNS | Route 53 hosted zone for .online | Cloudflare DNS for the new hostname; old hosted zone deleted | Avoid $6 USD/year in standard hosted zone fees |
+| CloudFront | Two distributions, including a redundant console-created distribution | One active distribution, `E2OKN0B8APD4C6` | Less infrastructure to maintain |
+| ACM certificates | Four certificates immediately before final cleanup | One issued, in-use, renewal-eligible certificate for the new hostname | Renewal no longer requires the old domain |
+| Legacy redirects | Old apex/www aliases and redirects | Retired; old DNS records removed | No legacy hostname dependency |
+| Static frontend | S3 website bucket | Same production bucket, `cloudwithzarapalevani.online` | No content migration or bucket replacement |
+| Visitor counter | Lambda, API Gateway and DynamoDB | Same backend and counter table; CORS uses new hostname | Preserve existing counter data |
+| Infrastructure as code | CloudFormation, SAM and Ansible | Same tools; production legacy-domain parameter empty | Preserve deployment history and architecture |
+
+The production site was confirmed working after the Route 53 cleanup. The old domain is no longer intended to resolve. The encrypted Ansible vault still requires the active certificate ARN before a future deployment; no redeployment was performed as part of this documentation update. The older S3 bucket and its stack were not deleted. Total domain-registration savings depend on the registrar's renewal price.
 
 Purchased URL from namecheapa for my AWS project: cloudwithzarapalevani.online. I am aware that I could registere a domain via Route 53 but chose to do so via NameCheap. 
 
