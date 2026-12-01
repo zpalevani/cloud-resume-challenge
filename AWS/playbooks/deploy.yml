@@ -17,16 +17,7 @@
 
     # Public hostname is independent of the existing S3 bucket.
     domain_name: "aws.zarapalevani.com"
-    legacy_domain_name: "cloudwithzarapalevani.online"
-
-    # CloudFront HostedZoneId for AliasTarget is constant
-    cloudfront_alias_zone_id: "Z2FDTNDATAQYW2"
-
-    # Set true ONE TIME if the site is down due to missing A/AAAA records
-    restore_dns_now: false
-
-    # Keep false unless you are absolutely sure you want to delete A/AAAA
-    force_dns_cleanup: false
+    legacy_domain_name: ""
 
   tasks:
     - name: Fail fast if required vars are missing
@@ -42,7 +33,7 @@
           - frontend_flavor | length > 0
           - acm_certificate_arn is defined
           - acm_certificate_arn | length > 0
-          - "'af470098-bcc2-4648-a8b3-e7b5cabfab16' in acm_certificate_arn"
+          - "'736b8893-5bea-4537-9294-3517d968ed68' in acm_certificate_arn"
           - aws_access_key_id is defined
           - aws_access_key_id | length > 0
           - aws_secret_access_key is defined
@@ -50,7 +41,7 @@
         fail_msg: >
           Missing required vars in AWS/vaults/prod.yml.
           Need: bucket_name, aws_region, cfn_stack, frontend_flavor, acm_certificate_arn,
-          aws_access_key_id, aws_secret_access_key. Update the encrypted ACM ARN to the migration certificate before deploying.
+          aws_access_key_id, aws_secret_access_key. Update the encrypted ACM ARN to the active single-domain certificate before deploying.
       changed_when: false
 
     - name: Sanity check AWS credentials (who am I)
@@ -61,37 +52,6 @@
     - name: Show AWS identity
       ansible.builtin.debug:
         var: whoami.stdout
-
-    - name: Lookup Route53 Hosted Zone ID for domain
-      ansible.builtin.command: >
-        aws route53 list-hosted-zones-by-name
-        --dns-name "{{ legacy_domain_name }}"
-        --max-items 1
-        --query "HostedZones[0].Id"
-        --output text
-      register: hz
-      changed_when: false
-
-    - name: Clean Hosted Zone ID (remove /hostedzone/ prefix)
-      ansible.builtin.set_fact:
-        hosted_zone_id: "{{ hz.stdout | regex_replace('^/hostedzone/', '') }}"
-
-    - name: Debug hosted zone id
-      ansible.builtin.debug:
-        var: hosted_zone_id
-
-    - name: Show Route53 apex and www records (current)
-      ansible.builtin.command: >
-        aws route53 list-resource-record-sets
-        --hosted-zone-id "{{ hosted_zone_id }}"
-        --query "ResourceRecordSets[?Name=='{{ legacy_domain_name }}.' || Name=='www.{{ legacy_domain_name }}.'].[Name,Type,AliasTarget.DNSName]"
-        --output table
-      register: zone_records_current
-      changed_when: false
-
-    - name: Route53 apex and www records (current)
-      ansible.builtin.debug:
-        var: zone_records_current.stdout
 
     - name: Read CloudFront domain from stack outputs (preferred)
       ansible.builtin.command: >
@@ -126,137 +86,6 @@
           CloudFrontDomainName stack output is missing/None.
           Fix the stack outputs first or provide CloudFront domain another way.
       changed_when: false
-
-    - name: Emergency restore Route53 apex and www A and AAAA alias records (UPSERT)
-      ansible.builtin.shell: |
-        set -euo pipefail
-
-        HZID="{{ hosted_zone_id }}"
-        CF_DNS="{{ active_cf_domain }}"
-        APEX="{{ legacy_domain_name }}."
-        WWW="www.{{ legacy_domain_name }}."
-
-        cat > /tmp/r53-restore.json <<JSON
-        {
-          "Comment": "Emergency restore: point apex+www back to CloudFront",
-          "Changes": [
-            {
-              "Action": "UPSERT",
-              "ResourceRecordSet": {
-                "Name": "${APEX}",
-                "Type": "A",
-                "AliasTarget": {
-                  "HostedZoneId": "{{ cloudfront_alias_zone_id }}",
-                  "DNSName": "${CF_DNS}.",
-                  "EvaluateTargetHealth": false
-                }
-              }
-            },
-            {
-              "Action": "UPSERT",
-              "ResourceRecordSet": {
-                "Name": "${APEX}",
-                "Type": "AAAA",
-                "AliasTarget": {
-                  "HostedZoneId": "{{ cloudfront_alias_zone_id }}",
-                  "DNSName": "${CF_DNS}.",
-                  "EvaluateTargetHealth": false
-                }
-              }
-            },
-            {
-              "Action": "UPSERT",
-              "ResourceRecordSet": {
-                "Name": "${WWW}",
-                "Type": "A",
-                "AliasTarget": {
-                  "HostedZoneId": "{{ cloudfront_alias_zone_id }}",
-                  "DNSName": "${CF_DNS}.",
-                  "EvaluateTargetHealth": false
-                }
-              }
-            },
-            {
-              "Action": "UPSERT",
-              "ResourceRecordSet": {
-                "Name": "${WWW}",
-                "Type": "AAAA",
-                "AliasTarget": {
-                  "HostedZoneId": "{{ cloudfront_alias_zone_id }}",
-                  "DNSName": "${CF_DNS}.",
-                  "EvaluateTargetHealth": false
-                }
-              }
-            }
-          ]
-        }
-        JSON
-
-        aws route53 change-resource-record-sets \
-          --hosted-zone-id "$HZID" \
-          --change-batch file:///tmp/r53-restore.json
-      args:
-        executable: /bin/bash
-      when: restore_dns_now | bool
-
-    - name: Show Route53 apex and www records (after restore)
-      ansible.builtin.command: >
-        aws route53 list-resource-record-sets
-        --hosted-zone-id "{{ hosted_zone_id }}"
-        --query "ResourceRecordSets[?Name=='{{ legacy_domain_name }}.' || Name=='www.{{ legacy_domain_name }}.'].[Name,Type,AliasTarget.DNSName]"
-        --output table
-      register: zone_records_after_restore
-      changed_when: false
-
-    - name: Route53 apex and www records (after restore)
-      ansible.builtin.debug:
-        var: zone_records_after_restore.stdout
-
-    - name: Optional cleanup Route53 apex and www A and AAAA records (RARE recovery only)
-      ansible.builtin.shell: |
-        set -euo pipefail
-
-        HZID="{{ hosted_zone_id }}"
-        APEX="{{ legacy_domain_name }}."
-        WWW="www.{{ legacy_domain_name }}."
-
-        aws route53 list-resource-record-sets \
-          --hosted-zone-id "$HZID" \
-          --output json \
-          --query "ResourceRecordSets[?((Name=='${APEX}' || Name=='${WWW}') && (Type=='A' || Type=='AAAA'))]" \
-          > /tmp/dupe-records.json
-
-        COUNT=$(python - <<'PY'
-        import json
-        recs = json.load(open("/tmp/dupe-records.json"))
-        print(len(recs))
-        PY
-        )
-
-        echo "Found $COUNT existing apex/www A/AAAA records."
-
-        if [ "$COUNT" -eq 0 ]; then
-          echo "Nothing to delete; continuing."
-          exit 0
-        fi
-
-        python - <<'PY'
-        import json
-        recs = json.load(open("/tmp/dupe-records.json"))
-        batch = {
-          "Comment": "Recovery: delete existing apex/www A+AAAA (use only if absolutely needed)",
-          "Changes": [{"Action": "DELETE", "ResourceRecordSet": r} for r in recs]
-        }
-        open("/tmp/delete-dupes.json", "w").write(json.dumps(batch, indent=2))
-        print("Prepared delete batch for", len(recs), "records")
-        PY
-
-        aws route53 change-resource-record-sets \
-          --hosted-zone-id "$HZID" \
-          --change-batch file:///tmp/delete-dupes.json
-      args:
-        executable: /bin/bash
-      when: force_dns_cleanup | bool
 
     - name: Deploy or update CloudFormation stack (DNS and ACM managed outside CFN)
       amazon.aws.cloudformation:
