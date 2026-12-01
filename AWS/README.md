@@ -1,17 +1,17 @@
 # Dec 11, 2025 (Frontend)
 
-## November 2026 domain migration
+## November 2026 domain migration and cleanup
 
-The current public site is [aws.zarapalevani.com](https://aws.zarapalevani.com). The original `cloudwithzarapalevani.online` and its `www` hostname are retained as CloudFront redirect aliases. Historical instructions and screenshots below document the original deployment.
+The current public site is [aws.zarapalevani.com](https://aws.zarapalevani.com). On November 30, 2026, the legacy aliases were removed from CloudFront and the active certificate was changed to cover only the new hostname. The redundant distribution was disabled and deleted after cancelling its Free plan. Historical instructions below describe the original deployment.
 
 - Existing S3 bucket: `cloudwithzarapalevani.online` (do not rename or replace).
-- Existing CloudFront distribution and DynamoDB table `cloud-resume-counter` remain in place.
+- Active CloudFront distribution: `E2OKN0B8APD4C6`; existing DynamoDB table: `cloud-resume-counter`.
 - Frontend stack: `cloud-resume-aws`; backend stack: `cloud-resume-aws-backend-counter`.
-- Cloudflare DNS manages the new hostname (DNS-only CNAME to the existing CloudFront distribution); Route 53 continues to manage the legacy domain.
-- ACM certificate in us-east-1 covers all three hostnames. Before running the frontend playbook, update `acm_certificate_arn` in the encrypted Ansible vault to the issued certificate ending in `af470098-bcc2-4648-a8b3-e7b5cabfab16`. Do not expose vault contents.
+- Cloudflare DNS manages the new hostname. Keep its ACM validation CNAME intact. Legacy Route 53 DNS is no longer needed for the active hostname; review dependencies before deleting the old zone.
+- Active ACM certificate in us-east-1 ends in `736b8893-5bea-4537-9294-3517d968ed68`. The encrypted vault has not been updated; update its `acm_certificate_arn` before any future frontend deployment. The playbook rejects stale certificate IDs.
+- LegacyDomainName is empty in production. Legacy HTTPS redirects are no longer provided by this distribution.
 - Backend CORS origin: `https://aws.zarapalevani.com`. Preserve the existing counter table and API endpoint.
-- Before deployment, review the CloudFormation change set for unintended resource replacements. The frontend sync uses `--delete`; verify the built assets before running it.
-- Verify both legacy redirects and counter increments after deployment.
+- Website, blog and visitor counter were confirmed working after cleanup. No redeployment is planned. Review change sets and built assets before any future deployment.
 
 
 Purchased URL from namecheapa for my AWS project: cloudwithzarapalevani.online. I am aware that I could registere a domain via Route 53 but chose to do so via NameCheap. 

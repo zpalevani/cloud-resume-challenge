@@ -12,12 +12,15 @@ Parameters:
 
   LegacyDomainName:
     Type: String
-    Default: cloudwithzarapalevani.online
-    Description: Legacy domain retained for redirects
+    Default: ''
+    Description: Optional legacy domain retained for redirects
 
   AcmCertificateArn:
     Type: String
-    Description: "ACM certificate ARN in us-east-1 that covers DomainName, LegacyDomainName and www.LegacyDomainName"
+    Description: "ACM certificate ARN in us-east-1 that covers all configured aliases"
+
+Conditions:
+  HasLegacyDomain: !Not [!Equals [!Ref LegacyDomainName, '']]
 
 Resources:
   ResumeBucket:
@@ -64,7 +67,8 @@ Resources:
           var req = event.request;
           var host = req.headers.host.value;
 
-          if (host === "${LegacyDomainName}" || host === "www.${LegacyDomainName}") {
+          var legacy = "${LegacyDomainName}";
+          if (legacy && (host === legacy || host === "www." + legacy)) {
             return {
               statusCode: 301,
               statusDescription: "Moved Permanently",
@@ -90,8 +94,8 @@ Resources:
 
         Aliases:
           - !Ref DomainName
-          - !Ref LegacyDomainName
-          - !Sub "www.${LegacyDomainName}"
+          - !If [HasLegacyDomain, !Ref LegacyDomainName, !Ref "AWS::NoValue"]
+          - !If [HasLegacyDomain, !Sub "www.${LegacyDomainName}", !Ref "AWS::NoValue"]
 
         ViewerCertificate:
           AcmCertificateArn: !Ref AcmCertificateArn
