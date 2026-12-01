@@ -1,3 +1,17 @@
+# Current deployment — GCP domain migration (November 2026)
+
+Live site: [gcp.zarapalevani.com](https://gcp.zarapalevani.com).
+
+The existing Cloudflare Worker `cloudresume-cloudwithzarapalevanisitegcp` now serves the new hostname via a production custom domain. The existing Google Cloud Storage bucket and Cloud Run service remain in place. Cloud Run `visitor-counter` in `us-central1` uses `ALLOWED_ORIGIN=https://gcp.zarapalevani.com`; Firestore document `site/visitorCounter` is unchanged. The historical count was preserved (454 observed after migration).
+
+Both legacy hostnames (`cloudwithzarapalevani.site` and `www.cloudwithzarapalevani.site`) redirect to the new hostname using a first-position Cloudflare Single Redirect rule named `GCP Domain Migration`, status 301, preserving path and query string. The existing Worker routes remain intact. The custom domain and redirect are dashboard-managed, not managed by the current Terraform state. Keep `cloudflare_zone_name` pointing to the legacy zone; changing it to the parent domain would risk modifying unrelated apex/www records. Do not run Terraform apply without reviewing a plan for drift and replacements. No new deployment is needed for this migration.
+
+The website, counter, redirects and blog were verified in the browser. Legacy redirects require continued ownership and active DNS of the old domain.
+
+The original documentation below is retained as historical project evidence.
+
+---
+
                      ┌─────────────────────────────────────────┐
                      │            HostGator DNS                │
                      │-----------------------------------------│
