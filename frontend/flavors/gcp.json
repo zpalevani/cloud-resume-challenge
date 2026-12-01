@@ -5,7 +5,7 @@
   "PROVIDER_NAME": "Google Cloud Platform",
   "HERO_TITLE": "Cloud Resume on GCP",
   "HERO_SUBTITLE": "Hosted on GCS static website hosting.",
-  "DOMAIN": "gcp.your-domain.example",
+  "DOMAIN": "gcp.zarapalevani.com",
   "IAC": "Terraform",
   "DEPLOYMENT": "Automation (future)",
   "YEAR": "2025",

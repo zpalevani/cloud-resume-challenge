@@ -55,10 +55,10 @@ resource "google_cloud_run_v2_service" "visitor_counter" {
       }
 
       # IMPORTANT: CORS origin must match the exact frontend origin you use
-      # Your canonical site URL is https://www.cloudwithzarapalevani.site
+      # Your canonical site URL is https://gcp.zarapalevani.com
       env {
         name  = "ALLOWED_ORIGIN"
-        value = "https://www.cloudwithzarapalevani.site"
+        value = "https://gcp.zarapalevani.com"
       }
 
       env {

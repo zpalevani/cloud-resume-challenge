@@ -34,12 +34,12 @@ variable "gcp_credentials_json" {
 
 variable "cloudflare_zone_name" {
   type        = string
-  description = "Cloudflare zone name (your domain), e.g. cloudwithzarapalevani.site"
+  description = "Legacy Cloudflare DNS zone for existing apex/www records; keep cloudwithzarapalevani.site"
 }
 
 variable "site_hostname" {
   type        = string
-  description = "Public hostname for the site (your domain), e.g. cloudwithzarapalevani.site"
+  description = "Public hostname for the site, e.g. gcp.zarapalevani.com"
 }
 
 # Worker hostname that the DNS records should point to

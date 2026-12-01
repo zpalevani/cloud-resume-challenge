@@ -6,7 +6,7 @@ app = Flask(__name__)
 
 PROJECT_ID = os.environ.get("GCP_PROJECT")  # set in Cloud Run env
 COUNTER_DOC = os.environ.get("COUNTER_DOC", "site/visitorCounter")
-ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://cloudwithzarapalevani.site")
+ALLOWED_ORIGIN = os.environ.get("ALLOWED_ORIGIN", "https://gcp.zarapalevani.com")
 
 db = firestore.Client(project=PROJECT_ID)
 
