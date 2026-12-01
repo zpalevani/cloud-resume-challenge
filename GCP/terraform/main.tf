@@ -53,35 +53,5 @@ resource "google_storage_bucket_object" "site_files" {
   cache_control = startswith(each.value, "assets/") ? "public, max-age=86400" : "no-cache"
 }
 
-########################################
-# Cloudflare DNS (legacy zone only)
-# Keep existing zone and records; do not switch this zone to zarapalevani.com.
-# The new gcp.zarapalevani.com Worker custom domain and legacy redirect
-# are managed in the Cloudflare dashboard, outside this Terraform state.
-########################################
-
-data "cloudflare_zone" "zone" {
-  name = var.cloudflare_zone_name
-}
-
-resource "cloudflare_record" "apex" {
-  zone_id = data.cloudflare_zone.zone.id
-  name    = "@"
-  type    = "CNAME"
-  content = var.worker_hostname
-  proxied = true
-  ttl     = 1
-
-  allow_overwrite = true
-}
-
-resource "cloudflare_record" "www" {
-  zone_id = data.cloudflare_zone.zone.id
-  name    = "www"
-  type    = "CNAME"
-  content = var.worker_hostname
-  proxied = true
-  ttl     = 1
-
-  allow_overwrite = true
-}
+# Public hostname is managed through the existing Cloudflare Worker custom domain.
+# Legacy DNS zone and records were removed manually; see README before planning.
