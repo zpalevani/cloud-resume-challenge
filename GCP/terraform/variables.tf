@@ -29,33 +29,6 @@ variable "gcp_credentials_json" {
 }
 
 ########################################
-# Cloudflare
-########################################
-
-variable "cloudflare_zone_name" {
-  type        = string
-  description = "Legacy Cloudflare DNS zone for existing apex/www records; keep cloudwithzarapalevani.site"
-}
-
-variable "site_hostname" {
-  type        = string
-  description = "Public hostname for the site, e.g. gcp.zarapalevani.com"
-}
-
-# Worker hostname that the DNS records should point to
-# Example: cloudresume-cloudwithzarapalevanisitegcp.zpalevani.workers.dev
-variable "worker_hostname" {
-  type        = string
-  description = "Cloudflare Worker hostname (workers.dev) used as the DNS target"
-}
-
-variable "create_www_redirect" {
-  type        = bool
-  description = "Whether to create www → apex redirect (not used when both apex and www point to the worker)"
-  default     = false
-}
-
-########################################
 # Phase 2: Visitor Counter (Cloud Run + Firestore)
 ########################################
 
