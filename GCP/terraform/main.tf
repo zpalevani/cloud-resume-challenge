@@ -54,7 +54,10 @@ resource "google_storage_bucket_object" "site_files" {
 }
 
 ########################################
-# Cloudflare DNS (point to Worker)
+# Cloudflare DNS (legacy zone only)
+# Keep existing zone and records; do not switch this zone to zarapalevani.com.
+# The new gcp.zarapalevani.com Worker custom domain and legacy redirect
+# are managed in the Cloudflare dashboard, outside this Terraform state.
 ########################################
 
 data "cloudflare_zone" "zone" {
